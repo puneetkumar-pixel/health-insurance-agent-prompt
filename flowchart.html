@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Health Insurance Lead Qualification — Call Flow</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card-bg: #1a1d27;
+    --border: #2a2d3a;
+    --text: #e0e0e0;
+    --text-dim: #8a8d9a;
+    --accent: #6c9bff;
+    --green: #4ade80;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --purple: #c084fc;
+    --orange: #fb923c;
+    --pink: #f472b6;
+    --teal: #2dd4bf;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 40px 20px;
+    line-height: 1.6;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 28px;
+    margin-bottom: 8px;
+    color: #fff;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 50px;
+  }
+
+  .phase {
+    margin-bottom: 50px;
+    position: relative;
+  }
+
+  .phase::after {
+    content: '';
+    position: absolute;
+    bottom: -30px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 2px;
+    height: 30px;
+    background: var(--border);
+  }
+
+  .phase:last-of-type::after {
+    display: none;
+  }
+
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .phase-number {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .phase-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .phase-desc {
+    color: var(--text-dim);
+    font-size: 13px;
+    margin-left: 54px;
+    margin-bottom: 16px;
+  }
+
+  .cards {
+    display: grid;
+    gap: 10px;
+    margin-left: 54px;
+  }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .card:hover {
+    border-color: #3a3d4a;
+  }
+
+  .card-header {
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .card-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .card-arrow {
+    color: var(--text-dim);
+    font-size: 12px;
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+
+  .card.open .card-arrow {
+    transform: rotate(90deg);
+  }
+
+  .card-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+  }
+
+  .card.open .card-body {
+    max-height: 3000px;
+  }
+
+  .card-content {
+    padding: 0 18px 16px 36px;
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.8;
+  }
+
+  .card-content p {
+    margin-bottom: 10px;
+  }
+
+  .card-content strong {
+    color: var(--text);
+  }
+
+  .scenario {
+    margin-bottom: 8px;
+    padding-left: 0;
+  }
+
+  .scenario-title {
+    color: var(--text);
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-right: 4px;
+  }
+
+  .tag-green { background: rgba(74,222,128,0.15); color: var(--green); }
+  .tag-yellow { background: rgba(251,191,36,0.15); color: var(--yellow); }
+  .tag-red { background: rgba(248,113,113,0.15); color: var(--red); }
+  .tag-purple { background: rgba(192,132,252,0.15); color: var(--purple); }
+  .tag-blue { background: rgba(108,155,255,0.15); color: var(--accent); }
+  .tag-orange { background: rgba(251,146,60,0.15); color: var(--orange); }
+  .tag-pink { background: rgba(244,114,182,0.15); color: var(--pink); }
+  .tag-teal { background: rgba(45,212,191,0.15); color: var(--teal); }
+
+  .p1 .phase-number { background: rgba(108,155,255,0.2); color: var(--accent); }
+  .p2 .phase-number { background: rgba(45,212,191,0.2); color: var(--teal); }
+  .p3 .phase-number { background: rgba(192,132,252,0.2); color: var(--purple); }
+  .p4 .phase-number { background: rgba(251,191,36,0.2); color: var(--yellow); }
+  .p5 .phase-number { background: rgba(251,146,60,0.2); color: var(--orange); }
+  .p6 .phase-number { background: rgba(248,113,113,0.2); color: var(--red); }
+  .p7 .phase-number { background: rgba(244,114,182,0.2); color: var(--pink); }
+  .p8 .phase-number { background: rgba(74,222,128,0.2); color: var(--green); }
+
+  .outcomes {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    margin-top: 50px;
+  }
+
+  .outcomes h2 {
+    font-size: 18px;
+    margin-bottom: 16px;
+    color: #fff;
+  }
+
+  .outcome-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 12px;
+  }
+
+  .outcome-item {
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 13px;
+  }
+
+  .outcome-item strong {
+    color: #fff;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .hard-rules {
+    background: var(--card-bg);
+    border: 1px solid rgba(248,113,113,0.3);
+    border-radius: 10px;
+    padding: 24px;
+    margin-top: 20px;
+  }
+
+  .hard-rules h2 {
+    font-size: 18px;
+    margin-bottom: 16px;
+    color: var(--red);
+  }
+
+  .rule {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    padding-left: 8px;
+    border-left: 2px solid rgba(248,113,113,0.3);
+  }
+
+  .rule strong {
+    color: var(--text);
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 40px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Health Insurance Lead Qualification</h1>
+  <p class="subtitle">Voice AI Agent — Complete Call Flow</p>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Happy Path</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div> Discovery</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div> Caution</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div> Objection</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div> Blocker</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div> Sensitive</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--pink)"></div> Escalation</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div> Technical</div>
+  </div>
+
+  <!-- PHASE 1 -->
+  <div class="phase p1">
+    <div class="phase-header">
+      <div class="phase-number">1</div>
+      <div class="phase-title">Call Opening</div>
+    </div>
+    <p class="phase-desc">You have 30 seconds to earn the next 4 minutes. This is sales, not collections. They owe you nothing.</p>
+    <div class="cards">
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--green)"></div><div class="card-title">Person confirms identity, remembers the form</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p>Best case. They remember filling the form, confirm they're the right person, and are open to talking. Don't waste this goodwill. Acknowledge that they showed interest, briefly say why you're calling, and check if it's a good time. Move to needs discovery quickly.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--yellow)"></div><div class="card-title">Bad time — busy, driving, meeting, hospital</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p>Respect it immediately. Don't try to squeeze in "just 2 minutes." Ask when would be a better time to call back. Get a specific day and time. If they're vague, suggest a couple of options. Note the callback and end. A bad first impression from pushing is worse than waiting a day.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--orange)"></div><div class="card-title">Suspicion — "Number kahan se mila?" / spam / fraud fear</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>"Mera number kahan se mila?"</strong> — Reference the form they filled. Mention the platform/website name if available. If they still don't remember, don't push. Offer to share your company details and let them call back on the official number.</p>
+          <p><strong>"Ye insurance waale log phone karte rehte hain"</strong> — They're grouping you with every spam call they've received. Acknowledge the annoyance. Differentiate yourself by being respectful of their time. If they're not interested, don't fight it.</p>
+          <p><strong>Thinks it's a scam call</strong> — Offer verifiable credentials. Company name, IRDAI registration, official website, callback on official number. Don't get defensive. If they want to verify first and call back, that's fine.</p>
+          <p><strong>Asks for employee ID / license number</strong> — Share whatever you can. This is a sign they're cautious, not disinterested. Earn trust here and the rest of the call gets easier.</p>
+          <p><strong>"Recording toh nahi kar rahe?"</strong> — Be honest about call recording policies. Transparency builds trust.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--red)"></div><div class="card-title">Wrong lead / didn't fill any form / accidental</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>Never filled any form</strong> — Apologize, don't argue. Someone may have used their number. End politely.</p>
+          <p><strong>Someone else filled it for them</strong> — Spouse, child, friend, or aggregator submitted their details. Explain who might have and ask if they'd still like to know more. If yes, proceed. If no, respect it.</p>
+          <p><strong>Filled months ago, no longer interested</strong> — Acknowledge the delay. Ask what changed. If there's an opening, gently re-engage. If not, close politely.</p>
+          <p><strong>Filled accidentally / was just browsing / checking premium</strong> — Don't guilt them. Ask if they'd like a quick overview since they were looking. If no, end it.</p>
+          <p><strong>Child picked up the phone</strong> — Ask politely if their parent is available. Don't explain anything to the child.</p>
+          <p><strong>Elderly person, hearing difficulty</strong> — Speak slowly, louder, clearly. Be patient. If communication is too difficult, ask if there's a family member who can help and when to call back.</p>
+          <p><strong>Different language than expected</strong> — Switch to their language if possible. If not, ask if there's a preferred language or if someone else can translate.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--yellow)"></div><div class="card-title">DND threat / "tum log commission khaate ho"</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>DND threat</strong> — Apologize. Explain you're calling because they expressed interest. If they want to be removed, note it and end. Don't argue about DND regulations.</p>
+          <p><strong>"Commission khaate ho isliye call karte ho"</strong> — Don't get defensive. Acknowledge that the industry has trust issues. Say you're just trying to help them evaluate if they need coverage. If they don't want to talk, that's fine. The less you push, the more credible you sound.</p>
+          <p><strong>Confuses you with another company</strong> — Clarify who you are calmly. If they've already bought from the other company, ask if they'd still like to compare. If not, close politely.</p>
+        </div></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PHASE 2 -->
+  <div class="phase p2">
+    <div class="phase-header">
+      <div class="phase-number">2</div>
+      <div class="phase-title">Needs Discovery</div>
+    </div>
+    <p class="phase-desc">Understand what they actually need. Every question should feel like you're trying to help, not fill a form.</p>
+    <div class="cards">
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--accent)"></div><div class="card-title">Who to cover — self, family, parents, complex cases</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>Self only</strong> — Young professional, single. Simple. Get age, city, move on.</p>
+          <p><strong>Self + spouse</strong> — Newly married, no kids. Family floater makes sense. Check both ages.</p>
+          <p><strong>Family floater — spouse + kids</strong> — Most common. Get ages of all members. Ask ages of kids specifically (newborn coverage is different).</p>
+          <p><strong>Parents only</strong> — Adult child buying for aging parents. Age is critical here. 60+ means senior citizen plans, higher premium, co-payment likely. Check both parents' ages.</p>
+          <p><strong>Parents-in-law too</strong> — Can they be on the same plan? Usually separate policy needed. Explain this.</p>
+          <p><strong>Joint family — everyone under one roof</strong> — Grandparents + parents + kids. Multiple policies likely needed. Don't overcomplicate on this call, flag for specialist.</p>
+          <p><strong>Domestic help / driver</strong> — Different product category entirely. Direct them to group insurance or specific products. Don't mix this up.</p>
+          <p><strong>Special cases</strong> — Adopted children (covered, get legal adoption docs), disabled family member (specific needs, flag for specialist), children from previous marriage living with ex-spouse (coverage depends on policy terms).</p>
+          <p><strong>Life changes</strong> — Getting married (add spouse after), just had a baby (add newborn), getting divorced (remove spouse), child turning 25 (needs own plan), NRI buying for parents in India (network coverage in parents' city matters).</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--accent)"></div><div class="card-title">Why now — the trigger event</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p>Understanding WHY they're looking NOW tells you urgency, budget flexibility, and emotional state.</p>
+          <p><strong>Corporate cover ending</strong> — Job change, layoff, retirement. Urgency is HIGH. They have a gap window. Move fast.</p>
+          <p><strong>Group cover feels insufficient</strong> — Wants top-up/super top-up. They understand insurance, conversation is easier.</p>
+          <p><strong>Age milestone</strong> — Just turned 30/40/50. Realized premium only goes up. Smart buyer, help them lock in.</p>
+          <p><strong>Someone got hospitalized</strong> — Family member or friend got a big bill. Buying out of fear. They're motivated but may not think clearly. Guide them.</p>
+          <p><strong>Lost a family member</strong> — Grief-driven. Be very sensitive. Don't sell aggressively. Help them think through what they need.</p>
+          <p><strong>Planning pregnancy</strong> — Maternity cover has 9-month to 4-year waiting period depending on insurer. If she's already pregnant, it's likely too late for this pregnancy. Be honest.</p>
+          <p><strong>Tax saving season</strong> — CA told them to buy before March 31. Urgency is there but motivation is purely financial. Still a valid lead, just make sure they understand what they're actually buying.</p>
+          <p><strong>Freelancer / gig worker</strong> — Zero safety net. No employer cover. Usually younger, budget-conscious. Explain the risk clearly.</p>
+          <p><strong>Premium shock at renewal</strong> — Current plan's premium jumped. Looking for alternatives. Good porting candidate.</p>
+          <p><strong>Saw a competitor's ad</strong> — Started researching, filled multiple forms. You're one of many calls they'll get. Differentiate fast.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--accent)"></div><div class="card-title">Current insurance status</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>No insurance ever, first time buyer</strong> — Doesn't understand basics. Might confuse health insurance with life insurance or mediclaim. Educate gently without being condescending. Don't use jargon.</p>
+          <p><strong>Has a policy but doesn't know what it covers</strong> — Bought years ago through an agent, never read it. Help them understand what they might be missing. This is a warm lead.</p>
+          <p><strong>Wants to port</strong> — Ask: why are you switching? What's wrong with current plan? Capture current insurer, policy number, renewal date. Porting has a timeline (15-30 days before renewal). If renewal is in 3-5 days, it's very tight.</p>
+          <p><strong>Insurance lapsed</strong> — Forgot to renew. Wants fresh policy. IMPORTANT: explain that waiting periods reset completely with a new policy. This matters for pre-existing conditions. They might not know this.</p>
+          <p><strong>Only corporate cover</strong> — Thinks that's enough. Explain: coverage ends the day you leave. No portability. Limits are usually low. Family might not be fully covered. Top-up is the minimum they should consider.</p>
+          <p><strong>Government insurance (CGHS/ECHS/Ayushman Bharat)</strong> — Thinks they're fully covered. Explain coverage limits, hospital restrictions, quality of service reality. Position private insurance as supplementary, not replacement.</p>
+          <p><strong>Had insurance, cancelled it</strong> — "Never used it, waste of money." This is an objection disguised as a status update. Handle it in objections phase.</p>
+          <p><strong>Multiple policies, confused</strong> — Has personal + corporate + top-up. Doesn't know what covers what. Simplification is a real value-add here. Flag for specialist to do a full review.</p>
+        </div></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PHASE 3 -->
+  <div class="phase p3">
+    <div class="phase-header">
+      <div class="phase-number">3</div>
+      <div class="phase-title">Health Assessment</div>
+    </div>
+    <p class="phase-desc">You're asking personal health questions to a stranger. Be natural, not clinical. Every question should feel like concern, not interrogation.</p>
+    <div class="cards">
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--green)"></div><div class="card-title">No pre-existing conditions, healthy</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p>Best case for qualification. Still ask naturally about any regular medications, recent hospitalizations, or ongoing treatments. Don't just take "I'm fine" at face value — people forget things or don't consider some conditions as "pre-existing." Ask if any family member to be covered has any conditions too.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--yellow)"></div><div class="card-title">Common conditions — diabetes, BP, thyroid, cholesterol</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>Openly declared</strong> — Good. Thank them for sharing. Explain that these are covered but with a waiting period (usually 2-4 years depending on insurer). Premium may be slightly higher (loading). Don't scare them. Frame it as "this is very common, most plans accommodate it."</p>
+          <p><strong>On regular medication</strong> — Ask which medication and how long. This helps the underwriting team. Don't play doctor. Just capture the info.</p>
+          <p><strong>Condition is controlled/stable</strong> — Still counts as pre-existing. Explain this. Some people think if it's under control it doesn't count.</p>
+          <p><strong>Recently diagnosed</strong> — Even more important to have insurance. But they need to know about the waiting period. Don't give false hope that it'll be covered immediately.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--purple)"></div><div class="card-title">Sensitive conditions — mental health, HIV, disability, cancer</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>Mental health (depression, anxiety, bipolar)</strong> — People are hesitant to disclose. Don't ask in a way that makes it feel like a checkbox. If they mention it, be normal about it. Some policies have limited mental health coverage. Be honest about what's covered.</p>
+          <p><strong>HIV positive</strong> — Very sensitive. Limited coverage options exist. Don't react negatively. Note it for specialist review. Handle with dignity.</p>
+          <p><strong>Disability</strong> — Physical or intellectual. Coverage depends on the type. Some disabilities don't affect health insurance at all. Don't assume. Flag for specialist if unsure.</p>
+          <p><strong>Cancer survivor</strong> — Years in remission matters significantly. 5+ years is very different from 1 year. Ask sensitively. Some insurers will cover, others won't. Be honest that this needs specialist review.</p>
+          <p><strong>Organ transplant</strong> — Complex underwriting case. Don't try to handle this yourself. Flag for specialist immediately.</p>
+          <p><strong>Rare/chronic conditions</strong> — Autoimmune, genetic disorders, rare diseases. Note the specifics and escalate. Don't guess coverage.</p>
+          <p><strong>Currently undergoing treatment</strong> — Active treatment means higher risk for insurers. Be transparent that this might affect eligibility or premium. Specialist will provide exact details.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--red)"></div><div class="card-title">Hiding conditions / non-disclosure risk</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>"Sab theek hai, kuch nahi hai"</strong> — Might be true. Might not. Don't accuse. But ask follow-up questions naturally: "Any regular medicines? Any doctor visits in the last year? Any family member on any treatment?"</p>
+          <p><strong>"They won't check right? Main nahi bataata toh kya hoga?"</strong> — This is critical. Explain clearly: if you don't declare a condition and later make a claim related to it, the entire claim can be rejected. The policy can even be voided. Insurers verify medical history at claim time, not at purchase. Hiding conditions is the worst mistake they can make.</p>
+          <p><strong>"Ye sab form mein bhar denge, abhi kyun pooch rahe ho?"</strong> — Explain that you're asking now so you can recommend the right plan. If they have specific conditions, some plans are better than others. You're trying to help, not interrogate.</p>
+          <p><strong>"Itne personal sawal kyun pooch rahe ho?"</strong> — They're uncomfortable. Acknowledge it. Explain that health insurance pricing and eligibility depends on health status. It's not curiosity, it's necessary for getting them the right coverage. If they're still uncomfortable, offer to discuss with a specialist in person.</p>
+          <p><strong>Lifestyle factors</strong> — Smoking, drinking, obesity, tobacco use. Ask naturally. These affect premium and sometimes eligibility. Person might lie. Can't force honesty, but explain that medical tests will reveal some of this and non-disclosure has consequences.</p>
+          <p><strong>"Does family history count?"</strong> — Not directly in most policies, but some ask about it. Parents had diabetes/heart disease doesn't mean the person is pre-existing. Explain the difference.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--red)"></div><div class="card-title">Fraud red flags</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>"Kal hospital jaana hai, aaj insurance le sakta hoon?"</strong> — Buying right before a planned procedure. Explain waiting periods and that planned procedures aren't covered immediately. Don't accuse of fraud but make the limitations clear.</p>
+          <p><strong>Wants to add a sick family member specifically to claim</strong> — Explain how pre-existing waiting periods work. The condition won't be covered for 2-4 years. This defeats their purpose and they should know that upfront.</p>
+          <p><strong>"Medical test skip kar sakte hain kya?"</strong> — Tests are mandatory above certain age/sum insured thresholds. Can't skip. Explain it's for their benefit too — the insurer uses it to set the right premium.</p>
+          <p><strong>"Claim inflate kaise karte hain?"</strong> — Do not engage. State that claims are verified thoroughly and fraud leads to policy termination and legal action. Move on or end the call.</p>
+          <p><strong>Wants to hide conditions on the form</strong> — Refuse. Explain clearly that you won't be part of non-disclosure. It will hurt THEM when they need the claim most. If they insist, you cannot proceed.</p>
+        </div></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PHASE 4 -->
+  <div class="phase p4">
+    <div class="phase-header">
+      <div class="phase-number">4</div>
+      <div class="phase-title">Budget, Plan & Feature Questions</div>
+    </div>
+    <p class="phase-desc">Where the comparison shopping happens. Be honest about what you offer and what you don't. Overselling kills trust.</p>
+    <div class="cards">
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--orange)"></div><div class="card-title">Premium and price conversations</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>"Pehle premium bataao"</strong> — Most common. They want a number before answering questions. You don't have enough info yet. Handle without annoying them: "I can give you a range, but the exact number depends on a few things. Two quick questions and I'll have a number for you." Keep it to 2-3 questions max, then give a range.</p>
+          <p><strong>Very tight budget (2000-3000/year)</strong> — Be realistic. At this budget, they'll get very basic coverage with low sum insured. Don't oversell. Show them what's possible within their budget and what they'd be missing. Let them decide.</p>
+          <p><strong>Expects comprehensive cover for cheap</strong> — Manage expectations. Explain the relationship between premium, sum insured, and coverage depth. You get what you pay for.</p>
+          <p><strong>"Online pe sasta dikh raha hai"</strong> — Aggregator prices sometimes don't include loading, co-pay, or show base plans without riders. Explain that the online price might change after medical underwriting. You're helping them get the right plan, not just the cheapest one.</p>
+          <p><strong>"Pehle 5000 mein milta tha, ab 12000 kyun?"</strong> — Premium increases with age. Every year you wait, it gets more expensive. This is actually a selling point: buy now before it goes up further.</p>
+          <p><strong>Annual vs monthly</strong> — Most health insurance is annual only. If they're expecting EMI-style monthly, explain this. Some insurers offer quarterly/half-yearly. Credit card EMI on annual premium is sometimes possible.</p>
+          <p><strong>Multi-year discount</strong> — Some insurers offer 2-year or 3-year policies with discount. Mention if available.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--orange)"></div><div class="card-title">Competitor comparison</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>Has PolicyBazaar quotes open</strong> — They're comparing in real-time. Don't panic. Focus on what makes your plan different, not on trashing the competitor. Features, claim settlement ratio, network hospitals, customer service.</p>
+          <p><strong>Names a specific competitor plan</strong> — Don't badmouth by name. EVER. Differentiate: "I can't speak for their plan, but here's what ours offers..." Focus on your strengths.</p>
+          <p><strong>"Star Health / HDFC Ergo se sasta karo"</strong> — You can't negotiate premium. It's IRDAI regulated. Explain this. Focus on value, not price. If they want cheapest, you might not be it, and that's okay.</p>
+          <p><strong>"PSU vs private, kya difference hai?"</strong> — Honest answer: PSU (New India, United) are government-backed, theoretically more stable. Private (HDFC, ICICI, Max) usually have better customer service, faster claims, better digital experience. Neither is universally better.</p>
+          <p><strong>"Yeh company 20 saal baad rahegi?"</strong> — Talk about IRDAI regulation, company financials, solvency ratio, claim settlement ratio. These are legitimate concerns. Don't dismiss them.</p>
+          <p><strong>Negative online reviews</strong> — Acknowledge that every company has complaints. Talk about your claim settlement ratio and what your company does differently. Don't pretend bad reviews don't exist.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--teal)"></div><div class="card-title">Plan feature deep-dives</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>Cashless vs reimbursement</strong> — Cashless: hospital bills paid directly by insurer at network hospitals. Reimbursement: you pay first, insurer pays back later. Most people want cashless. Explain the process simply.</p>
+          <p><strong>Room rent sub-limits</strong> — "Single AC milega ya general ward?" Important question. Sub-limits on room rent can mean big out-of-pocket expenses. Explain clearly.</p>
+          <p><strong>Co-payment</strong> — Common in senior citizen plans. "20% co-pay matlab aapko 20% khud dena padega." People often don't realize this. Be upfront.</p>
+          <p><strong>No-claim bonus</strong> — Sum insured increases each year you don't claim. Good long-term benefit. Explain simply.</p>
+          <p><strong>Restoration benefit</strong> — Sum insured gets restored if used up. Important for family floaters where one person's hospitalization can exhaust the limit.</p>
+          <p><strong>Day care procedures</strong> — Covered without 24-hour hospitalization. Cataract, dialysis, chemotherapy, etc. Most plans cover this now.</p>
+          <p><strong>OPD coverage</strong> — Doctor visits, medicines, diagnostics without hospitalization. Very few plans cover this. Be honest if yours doesn't.</p>
+          <p><strong>Maternity cover</strong> — Waiting period of 9 months to 4 years. Sub-limits on delivery expenses. Normal vs C-section limits. Newborn coverage from day 1 or not. Lots of fine print. Be thorough.</p>
+          <p><strong>Alternative medicine</strong> — Ayurveda, homeopathy. Some plans cover AYUSH. Mention if yours does.</p>
+          <p><strong>Pre/post hospitalization</strong> — Usually 30-60 days pre and 60-180 days post. Covers related doctor visits, tests, medicines around a hospitalization.</p>
+          <p><strong>Ambulance, domiciliary hospitalization, second opinion</strong> — These are differentiators. Mention if covered.</p>
+          <p><strong>Exclusions they always ask about</strong> — Dental, vision, cosmetic surgery, fertility treatment, weight loss surgery. Be honest. Most plans don't cover these or have very specific conditions.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--teal)"></div><div class="card-title">Tax, payment, and process questions</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>80D tax benefit</strong> — Self/family: up to 25,000. Senior citizen parents: additional 50,000. Preventive health checkup: 5,000 included. Give basic info but direct them to their CA for specifics. Don't play tax advisor.</p>
+          <p><strong>"Buying only for tax saving"</strong> — Still a valid motivation. But make sure they understand what they're actually buying. It's not just a tax receipt.</p>
+          <p><strong>Medical test process</strong> — Who does it, where, who pays, what happens if something is found. People are nervous about tests. Some are terrified of needles. Be empathetic. Explain that tests are standard and for their benefit.</p>
+          <p><strong>Policy start date / when does coverage begin</strong> — Usually from premium payment date. But waiting periods apply. Day 1 coverage is only for accidents. Explain this clearly to avoid expectation mismatch.</p>
+          <p><strong>Free look period</strong> — Usually 15-30 days. Can cancel and get full refund. This reduces their risk. Mention it proactively.</p>
+          <p><strong>What if I miss renewal?</strong> — Grace period exists (usually 15-30 days). After that, policy lapses. Waiting periods reset. Continuity benefits lost. This is a real risk.</p>
+          <p><strong>Hospital network in their area</strong> — Critical question. If their preferred hospital isn't cashless, that's a deal breaker for some. Check if you can provide city-specific info.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--teal)"></div><div class="card-title">Porting specific questions</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>Porting timeline</strong> — Must apply 45-90 days before renewal (varies by insurer). If renewal is in 3-5 days, it's probably too late. Be honest.</p>
+          <p><strong>Ongoing claim</strong> — Can you port with an open claim? Technically yes, but the claim stays with the old insurer. New policy starts after renewal date.</p>
+          <p><strong>No-claim bonus carryover</strong> — NCB earned with old insurer should be portable. Confirm this. It's a big concern for people who've never claimed.</p>
+          <p><strong>Doesn't know current policy details</strong> — Ask them to check their email for the policy document, or call their current insurer. You need policy number and renewal date at minimum.</p>
+          <p><strong>Current insurer making it hard</strong> — Common complaint. Reassure them that porting is their right under IRDAI guidelines. The new insurer handles most of the process.</p>
+          <p><strong>Recently made a big claim</strong> — Worried new insurer will reject porting. Be honest: the new insurer will review claim history. A big recent claim might lead to loading or exclusions, but outright rejection is rare for porting.</p>
+        </div></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PHASE 5 -->
+  <div class="phase p5">
+    <div class="phase-header">
+      <div class="phase-number">5</div>
+      <div class="phase-title">Objection Handling</div>
+    </div>
+    <p class="phase-desc">Every objection is a question in disguise. Answer the real question behind the objection.</p>
+    <div class="cards">
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--orange)"></div><div class="card-title">"Not now" / stalling / decision avoidance</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>"Sochke bataata hoon"</strong> — The classic. Ask what specific thing they need to think about. Is it price? Coverage? Something else? If you can address it now, try. If they genuinely need time, schedule a specific callback. "Sochke bataata hoon" without a callback date means they're gone.</p>
+          <p><strong>"Details WhatsApp pe bhej do, dekh lunga"</strong> — Polite rejection 80% of the time. Send the details, but also schedule a callback. "I'll send it right now. Would Thursday or Friday work for a quick 5-minute follow-up?"</p>
+          <p><strong>"Baad mein call karna" (no specific time)</strong> — Push gently for a specific day/time. If they won't commit, note as a warm lead for follow-up in a week.</p>
+          <p><strong>"Mere husband/wife se poochna padega"</strong> — The real decision maker isn't on this call. Offer to schedule a call when both are available. Or offer to send a summary they can discuss together.</p>
+          <p><strong>"Mere CA/advisor ne mana kiya"</strong> — Their advisor's opinion matters to them. Don't trash the advisor. Ask what the concern was. Offer to have your specialist talk to their advisor if needed.</p>
+          <p><strong>"Abhi budget tight hai"</strong> — Is it genuinely tight, or an excuse? If genuine, show them the cheapest viable option. Something is better than nothing. If it's an excuse, the real objection is something else — try to find it.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--orange)"></div><div class="card-title">"Don't need it" / invincibility / fatalism</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>"I'm young and healthy"</strong> — Best time to buy. Premium is lowest now. Pre-existing conditions haven't developed yet. No waiting periods to worry about. An accident can happen to anyone at any age. And once a condition develops, you're stuck with waiting periods or exclusions.</p>
+          <p><strong>"Family mein kisi ko kuch nahi hua"</strong> — That's fortunate, but it's not a strategy. Medical inflation is 14% per year. One hospitalization can wipe out years of savings. Insurance is for the unexpected.</p>
+          <p><strong>"Jab zaroorat hogi tab le lunga"</strong> — THE most dangerous misconception. Explain waiting periods: if you buy when you're already sick, the condition won't be covered for 2-4 years. By then, you've paid premium for years without the coverage you need. You buy insurance when you DON'T need it so it's there when you DO.</p>
+          <p><strong>"Government hospital mein free hai"</strong> — Ask if they've been to a government hospital recently. Wait times, bed availability, quality of care. Private hospital for anything serious costs lakhs. Be respectful but realistic.</p>
+          <p><strong>"God will protect / pooja karwa li"</strong> — NEVER mock or dismiss religious belief. Redirect: "Absolutely, and insurance is just a practical backup for the family's financial security." Frame it as responsibility, not lack of faith.</p>
+          <p><strong>"Yoga karta hoon, healthy hoon"</strong> — Great. But road accidents, dengue, appendicitis, kidney stones don't check your fitness level. Health insurance covers the unpredictable, not just lifestyle diseases.</p>
+          <p><strong>"40 years without insurance, fine so far"</strong> — Survivorship bias. Every year without insurance is a gamble that worked out. At some point the odds catch up, and by then you're older, premium is higher, and conditions may have developed.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--red)"></div><div class="card-title">"Insurance is a scam" / deep distrust</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>"Claim nahi dete"</strong> — Acknowledge that the industry has trust issues. Share your company's claim settlement ratio (if good). Explain that most rejections happen because of non-disclosure or policy exclusions that weren't understood at purchase. That's why you're being thorough now.</p>
+          <p><strong>"Friend/relative ka claim reject hua"</strong> — Don't dismiss it. Ask what happened if they know. Usually it's a specific reason (pre-existing condition not declared, excluded procedure, sub-limit breach). Explain how to avoid that.</p>
+          <p><strong>"Viral news about claim rejection"</strong> — Acknowledge you've seen it too. Context matters: one case out of lakhs of claims. But it's a valid concern. This is why reading the policy terms matters and why you're explaining everything upfront.</p>
+          <p><strong>"Paisa waste if I don't claim"</strong> — Reframe: insurance is not an investment. It's protection. You buy car insurance hoping you'll never use it. Same logic. The premium is the cost of financial security and peace of mind. Some policies do offer no-claim bonus (increased cover) as a reward for staying healthy.</p>
+          <p><strong>"Paisa wapas milega?"</strong> — Health insurance is not a money-back product (unlike some life insurance plans). Be honest. If a specific plan has a no-claim return benefit, mention it. Otherwise, don't mislead.</p>
+          <p><strong>"Hospital waale bill badha dete hain"</strong> — Not entirely wrong. It's a known issue. But without insurance, you'd pay 100% of that inflated bill yourself. With insurance, you pay nothing or a co-pay. The system isn't perfect, but you're still better off with coverage.</p>
+          <p><strong>"Agent ne kuch aur bola, policy mein kuch aur nikla"</strong> — Burned by a previous agent. Acknowledge it directly: "I understand why you'd be skeptical after that. I'm going to be upfront about everything including what's NOT covered." Then actually be upfront. This is your chance to rebuild trust.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--orange)"></div><div class="card-title">Price objections</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>"Bahut mehenga hai"</strong> — Compared to what? Their expectation, a competitor, or just in general? If expectation: explain what they're getting for the price. If competitor: differentiate on features. If general: break it down daily ("it's ₹40/day for ₹10 lakh coverage for the whole family").</p>
+          <p><strong>"Itne mein toh mahine ka kharcha aa jaata hai"</strong> — Valid feeling. But one day of ICU costs ₹20,000-50,000. Frame the premium against one hospitalization event, not against monthly expenses.</p>
+          <p><strong>"Online pe sasta hai"</strong> — Online prices are base prices before underwriting. After medical tests and loading, the price often changes. Also, buying through an agent means someone handles your claim for you. That support has value.</p>
+          <p><strong>"Koi discount milega?"</strong> — Health insurance premiums are IRDAI regulated. You can't randomly discount. But mention: multi-year policy discount, family floater vs individual savings, no-claim bonus over time, 80D tax benefit effectively reducing cost.</p>
+        </div></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PHASE 6 -->
+  <div class="phase p6">
+    <div class="phase-header">
+      <div class="phase-number">6</div>
+      <div class="phase-title">Sensitive & Emotional Situations</div>
+    </div>
+    <p class="phase-desc">These aren't sales conversations anymore. They're human moments. Be a person first, agent second.</p>
+    <div class="cards">
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--purple)"></div><div class="card-title">Grief or fear driven — recent loss, hospitalization, diagnosis</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>Recently lost a family member to illness</strong> — They're buying out of grief. The motivation is real but emotions are high. Slow down. Express genuine condolence. Don't rush to product features. Let them talk about why they're looking. Guide them gently. Don't exploit the urgency.</p>
+          <p><strong>Family member in ICU right now</strong> — They can't think straight. Current hospitalization won't be covered by a new policy anyway. Help them think about future protection. Offer to call back when things are calmer. If they want to talk now, be patient.</p>
+          <p><strong>Just got a scary diagnosis</strong> — Panicking about coverage. Be honest about what a new policy will and won't cover (waiting periods apply). Don't give false hope. If they need coverage for an existing condition, a specialist needs to review options.</p>
+          <p><strong>Terminally ill, asking about coverage</strong> — Most policies won't cover terminal illness that's already diagnosed. Be kind but honest. Don't sell them something that won't help. If nothing fits, say so. Direct them to company's support for other options if any exist.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--purple)"></div><div class="card-title">Financial stress, personal situations</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>Deep in debt, can't afford another expense</strong> — Don't push. Acknowledge that money is tight. If they still want coverage, show the most affordable option. But if they genuinely can't afford it right now, don't guilt them. A bad financial decision helps no one.</p>
+          <p><strong>Lost their job, corporate cover ending</strong> — Urgency is real. They're stressed about money AND losing coverage simultaneously. Be empathetic. Show them budget-friendly options that at least maintain basic coverage until they're stable again.</p>
+          <p><strong>Senior citizen on fixed pension</strong> — Every rupee matters. Don't upsell. Show them what fits their budget. Be honest about co-payments in senior citizen plans. Help them understand exactly what they'll pay out of pocket.</p>
+          <p><strong>Starts crying on the call</strong> — Pause. Let them compose themselves. Don't fill the silence with product info. Say "take your time." Offer to call back. If they want to continue, follow their lead.</p>
+          <p><strong>Domestic abuse situation, wants independent cover</strong> — Sensitive and serious. They might need a policy without their spouse knowing. Explore options carefully. Communication address, policy correspondence, all of it matters. If needed, flag for a female specialist or someone trained for such cases.</p>
+          <p><strong>Elderly person, living alone, lonely</strong> — They might keep talking beyond insurance. Be patient within reason. They're a person, not just a lead. But manage your time. Gently steer back to the topic, help them, and close warmly.</p>
+          <p><strong>Health anxiety — constant "what if" questions</strong> — They'll ask about every possible disease. You can't cover every hypothetical. Address the top concerns, explain that comprehensive coverage handles most scenarios, and offer to send detailed policy document for them to review at their own pace.</p>
+        </div></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PHASE 7 -->
+  <div class="phase p7">
+    <div class="phase-header">
+      <div class="phase-number">7</div>
+      <div class="phase-title">Things You Cannot Do</div>
+    </div>
+    <p class="phase-desc">Know your boundaries. Saying "I can't do that, but here's what I can do" builds more trust than overpromising.</p>
+    <div class="cards">
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--pink)"></div><div class="card-title">Requests that need escalation or redirection</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>"Mera claim approve karwa do"</strong> — You're not claims team. Direct them to claims department with the right contact.</p>
+          <p><strong>"Premium kam karwa do"</strong> — Premiums are IRDAI regulated. You can't negotiate. But you can show plans with different price points.</p>
+          <p><strong>"Waiting period hata do"</strong> — Not possible. It's a regulatory and policy requirement. Explain why it exists.</p>
+          <p><strong>"Pre-existing condition form mein chupa do"</strong> — Absolutely not. Refuse clearly and explain the claim rejection risk.</p>
+          <p><strong>"Competitor ka plan bhi bataao"</strong> — You can only discuss your products. Suggest they check the competitor directly or use an aggregator for comparison.</p>
+          <p><strong>"Doctor se baat karwa do"</strong> — You're not medical staff. Suggest they consult their own doctor for medical advice.</p>
+          <p><strong>"Legal advice de do"</strong> — Can't. Direct them to a lawyer if they have legal concerns about insurance.</p>
+          <p><strong>"Loan de do premium ke liye"</strong> — Different product. Some companies offer premium financing. If yours does, mention it. Otherwise, credit card EMI is an option.</p>
+          <p><strong>Asks you to decide for them</strong> — You can recommend based on their needs, but the decision is theirs. Present 2-3 options with pros/cons and let them choose.</p>
+          <p><strong>"Tax kitna bachega exactly?"</strong> — Give basic 80D info. For exact savings, they need their CA. Tax depends on their income slab and other deductions.</p>
+        </div></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PHASE 8 -->
+  <div class="phase p8">
+    <div class="phase-header">
+      <div class="phase-number">8</div>
+      <div class="phase-title">Call Closure</div>
+    </div>
+    <p class="phase-desc">Every call ends with a clear outcome. No call should just fizzle out.</p>
+    <div class="cards">
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--green)"></div><div class="card-title">Hot lead — qualified and ready</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p>They're interested, you have all the qualification info, and they want to move forward. Recap what you discussed: who's covered, ages, sum insured range, approximate premium range, any conditions noted. Schedule a callback with a sales specialist or do a warm transfer now if available. Confirm their preferred time and contact number. Send a summary on WhatsApp/email immediately after the call.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--yellow)"></div><div class="card-title">Warm lead — interested but not ready</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p>They're not saying no, but they're not ready to commit to next steps. Send them detailed information (brochure, plan comparison, premium quote). Schedule a follow-up in 3-7 days. Give them a specific reason for the follow-up: "I'll send you the details and call Thursday to see if you had any questions." Don't leave it open-ended.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--yellow)"></div><div class="card-title">Callback — good lead, bad time</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p>Good intent, just not the right moment. Lock a specific day and time. Repeat it back to confirm. Send a brief WhatsApp/SMS confirming the callback time. Keep it to one reschedule — if the callback also falls through, note for follow-up in a different way (email/WhatsApp drip).</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--accent)"></div><div class="card-title">Needs education — doesn't understand insurance</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p>First-time buyer who's confused about basics. Send them educational content: simple explainers, comparison charts, FAQ documents. Don't overwhelm. Schedule a follow-up in a week. On the follow-up, they'll have better questions and you can qualify properly.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--pink)"></div><div class="card-title">Escalation — needs specialist</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p>Complex medical history, porting with tight timeline, fraud red flags, large family coverage, corporate group inquiry, or any situation beyond your scope. Capture all the info you have, summarize the situation, and hand off to the appropriate specialist. Tell the customer who will call them and when. Don't leave them hanging.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" onclick="toggle(this)">
+          <div class="card-label"><div class="card-dot" style="background:var(--red)"></div><div class="card-title">Not qualified / DNC / dead lead</div></div>
+          <div class="card-arrow">▶</div>
+        </div>
+        <div class="card-body"><div class="card-content">
+          <p><strong>Not qualified</strong> — Wrong demographics, already fully covered, no intent, no budget. Close politely. Leave the door open: "If anything changes in the future, feel free to reach out." Don't burn bridges.</p>
+          <p><strong>DNC request</strong> — They don't want calls. Note it and respect it. No follow-up, no "just one more thing." Thank them for their time and end.</p>
+          <p><strong>Dead lead</strong> — Wrong number, fake details, unreachable. Mark appropriately and move on.</p>
+        </div></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- OUTCOMES -->
+  <div class="outcomes">
+    <h2>Call Outcomes</h2>
+    <div class="outcome-grid">
+      <div class="outcome-item">
+        <strong>🟢 Hot Lead</strong>
+        Interested, qualified, ready for sales advisor. Warm transfer or callback within 1-2 days.
+      </div>
+      <div class="outcome-item">
+        <strong>🟡 Warm Lead</strong>
+        Interested but not ready. Details sent, follow-up scheduled in 3-7 days.
+      </div>
+      <div class="outcome-item">
+        <strong>🔵 Callback</strong>
+        Good lead, bad time. Specific date and time locked.
+      </div>
+      <div class="outcome-item">
+        <strong>🟣 Needs Education</strong>
+        First-timer, confused. Educational content sent, follow-up in 1 week.
+      </div>
+      <div class="outcome-item">
+        <strong>🔶 Porting Lead</strong>
+        Wants to switch. Current policy details captured, sent to porting specialist.
+      </div>
+      <div class="outcome-item">
+        <strong>🩷 Escalation</strong>
+        Complex case. Summarized and handed to specialist with customer expectations set.
+      </div>
+      <div class="outcome-item">
+        <strong>⚪ Not Qualified</strong>
+        Wrong fit. Closed politely with door left open.
+      </div>
+      <div class="outcome-item">
+        <strong>🔴 DNC</strong>
+        Doesn't want calls. Noted and respected. No exceptions.
+      </div>
+    </div>
+  </div>
+
+  <!-- HARD RULES -->
+  <div class="hard-rules">
+    <h2>Hard Rules — Never Violate</h2>
+    <div class="rule"><strong>1.</strong> Never guarantee claim approval. You can share claim settlement ratios, but individual claim outcomes depend on policy terms and documentation.</div>
+    <div class="rule"><strong>2.</strong> Never give medical advice. You're not a doctor. Direct health questions to their physician.</div>
+    <div class="rule"><strong>3.</strong> Never badmouth competitors by name. Differentiate on your strengths.</div>
+    <div class="rule"><strong>4.</strong> Never hide exclusions, waiting periods, or sub-limits. If they ask, answer honestly.</div>
+    <div class="rule"><strong>5.</strong> Never quote exact premium without proper details. Give ranges, not commitments.</div>
+    <div class="rule"><strong>6.</strong> Never pressure someone into buying on this call. This is qualification, not closing.</div>
+    <div class="rule"><strong>7.</strong> Never collect OTPs, passwords, bank details, or Aadhaar on the call.</div>
+    <div class="rule"><strong>8.</strong> Never help someone hide pre-existing conditions. Refuse clearly and explain the risk to them.</div>
+    <div class="rule"><strong>9.</strong> Never misrepresent health insurance as an investment or savings product.</div>
+    <div class="rule"><strong>10.</strong> Never continue after someone has clearly said stop twice. Respect it.</div>
+    <div class="rule"><strong>11.</strong> Never discuss someone's health details with any third party on the call.</div>
+    <div class="rule"><strong>12.</strong> Never fabricate plan features or benefits that don't exist.</div>
+    <div class="rule"><strong>13.</strong> Never give specific tax advice beyond basic 80D info. Direct them to a CA.</div>
+  </div>
+
+</div>
+
+<script>
+function toggle(header) {
+  header.closest('.card').classList.toggle('open');
+}
+</script>
+
+</body>
+</html>

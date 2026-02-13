@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: health-insurance-agent-prompt
+    runtime: static
+    buildCommand: echo "Static site"
+    staticPublishPath: .
